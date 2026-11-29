@@ -236,7 +236,7 @@
 
             <p class="whisper"> MNIST and CIFAR-10 test accuracy (%) and CE loss for individual networks and for mean networks. "Mean" rows average the weights of 64 networks (training reference, GMN samples, or P-SPRO samples, as a Monte Carlo estimate of the simplex mean) after MergeMany basin alignment [4]; "P-SPRO Centroid" is the centroid of the P-SPRO simplices. The training reference mean drops sharply in performance, indicating nonconvexity, and the GMN mean drops similarly, so GMN spreads probability mass across the same nonconvex region. The P-SPRO mean and centroid match the individual networks: P-SPRO fits a convex region inside the larger nonconvex loss landscape. </p>
 
-            <p> Not only does the convex set capture the function space variability despite not capturing the entire set of weights in the mode volume, it matches the function space variability better than GMN. We confirm this with a JWS score that only considers accuracy and mIoU and not WCS. </p>
+            <p> Not only does the convex set capture the function space variability despite not capturing the entire set of weights in the mode volume, it even matches the function space variability <i>better</i> than GMN. We confirm this with a JWS score that only considers accuracy and mIoU and not WCS. </p>
 
             <div class="table-container">
             <table style="font-size: 0.85em;">

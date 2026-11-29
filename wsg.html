@@ -6,6 +6,13 @@
         <title>Are We Overthinking Weight Space Generation?</title>
         <link rel="stylesheet" href="wsg/base.css"/>
         <link rel="stylesheet" href="wsg/research/landing.css">
+        <style>
+            /* Motivation row: break out of the 900px text column; flex-grow = image aspect ratio so all images share one height */
+            .motivation-row { display: flex; align-items: flex-start; gap: 20px; width: min(1400px, 94vw); position: relative; left: 50%; transform: translateX(-50%); margin: 3vh 0; }
+            .motivation-row figure { flex-basis: 0; min-width: 0; width: auto; margin: 0; }
+            .motivation-row figcaption { font-size: 12.5px; }
+            @media (max-width: 800px) { .motivation-row { flex-direction: column; width: 100%; left: 0; transform: none; } .motivation-row figure { flex-basis: auto; width: 100%; } .motivation-row { align-items: stretch; } }
+        </style>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
         <link rel="icon" type="image/svg+xml" href="wsg/resources/triangle.svg">
         <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>    
@@ -55,16 +62,20 @@
 
             <h3 class="section-title"> Motivation </h3>
             
-            Distributions over data types such as natural images, text, and chemical compounds are not well approximated by simple parametrics such as normal or uniform distributions. The predominant approach for sampling from these distributions sidesteps this complexity --- instead of learning the probability density directly we instead learn stochastic interpolants that transport measure from simple distributions that we can sample from (e.g. Gaussian) to the target distribution. Current state of the art approaches for sampling low loss <i>neural network weights</i> follow suite (e.g. [1]), using stochastic interpolants to learn samplers of the assumed nonparametric target. However, unlike natural images, neural network minima have known geometric structure. In fact, the structure is simple enough that we can effectively approximate the target distribution using a <i>parameterized</i> distribution directly in weight space. This motivates us to ask: <b><i>Are We Overthinking Weight Space Generation?</b></i>
+            Distributions over data types such as natural images, text, and chemical compounds are not well approximated by simple parametrics such as normal or uniform distributions. The predominant approach for sampling from these distributions sidesteps this complexity --- instead of learning the probability density directly we instead learn stochastic interpolants that transport measure from simple distributions that we can sample from (e.g. Gaussian) to the target distribution. Current state of the art approaches for sampling low loss <i>neural network weights</i> follow suite (e.g. <a href="https://arxiv.org/abs/2609.32833" target="_blank">[1]</a>), using stochastic interpolants to learn samplers of the assumed nonparametric target. However, unlike natural images, neural network minima have known geometric structure. In fact, the structure is simple enough that we can effectively approximate the target distribution using a <i>parameterized</i> distribution directly in weight space. This motivates us to ask: <b><i>Are We Overthinking Weight Space Generation?</b></i>
 
-            <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; width: 100%; margin: 3vh auto;">
-                <figure style="flex: 1 1 420px; width: auto; margin: 0;">
+            <div class="motivation-row">
+                <figure style="flex-grow: 2.105;">
                     <img src="wsg/resources/smoothness/transport.png" class="image" alt="Samples from a 2D Gaussian are transported by a learned velocity field onto a set of point masses, each corresponding to one image (cat, dog, fish, house, tree).">
-                    <figcaption>Natural images: flow matching transports a Gaussian \( p_0 \) along a learned velocity field \( v_t \) to the empirical data distribution \( p_1 \), a sum of delta functions, one per training example. See [2] for further reference on supervising the score around these delta functions.</figcaption>
+                    <figcaption>Standard flow matching transports a Gaussian \( p_0 \) along a learned velocity field \( v_t \) to the empirical data distribution \( p_1 \), a sum of delta functions, one per training example (see e.g. <a href="https://arxiv.org/abs/2510.01378" target="_blank">[2]</a> for more on this picture).</figcaption>
                 </figure>
-                <figure style="flex: 1 1 420px; width: auto; margin: 0;">
+                <figure style="flex-grow: 2.105;">
                     <img src="wsg/resources/smoothness/banana.png" class="image" alt="Samples from a 2D Gaussian are transported by a learned velocity field onto a uniform distribution over a banana-shaped mode volume.">
-                    <figcaption>Neural network weights: the same machinery transports \( p_0 \) to a uniform distribution over a connected, banana-shaped mode volume \( \mathcal{M}. \) Unlike natural images, samples in weight space are close to each other in L2 distance, and form a connected volume.</figcaption>
+                    <figcaption>Flow matching can also be applied in weight space. Unlike natural images, samples in weight space are close to each other in L2 distance and form a connected volume.</figcaption>
+                </figure>
+                <figure style="flex-grow: 1.105;">
+                    <img src="wsg/resources/smoothness/inscribed.png" class="image" alt="The same banana-shaped mode volume with a three-vertex simplex inscribed inside it.">
+                    <figcaption>P-SPRO: Approximate the mode volume with a simplex and sample uniformly.</figcaption>
                 </figure>
             </div>
 
@@ -89,12 +100,12 @@
 
             <figure>
                 <video src="wsg/resources/smoothness/spro.mp4" poster="wsg/resources/smoothness/spro-poster.png" class="image" style="width: 100%;" autoplay loop muted playsinline controls></video>
-                <figcaption>SPRO [3] on a toy loss where the true mode volume is a disk. SGD first finds a mode \( w. \) For a simplex with 3 vertices, \( \theta_0, \theta_1 \) are then added one at a time. Each vertex is solved by SGD with the previous vertices frozen using the loss function \(\mathcal{L}_{\rm SPRO}(\theta_{\rm new}) = \frac{1}{H}\sum_{\varphi_h \sim S}\mathcal{L}(\varphi_h) - \lambda \log V(S). \) This minimizes the expected loss over models \( \phi_h \) sampled uniformly from the simplex while maximizing the simplex volume.</figcaption>
+                <figcaption>SPRO <a href="https://arxiv.org/abs/2102.13042" target="_blank">[3]</a> on a toy loss where the true mode volume is a disk. SGD first finds a mode \( w. \) For a simplex with 3 vertices, \( \theta_0, \theta_1 \) are then added one at a time. Each vertex is solved by SGD with the previous vertices frozen using the loss function \(\mathcal{L}_{\rm SPRO}(\theta_{\rm new}) = \frac{1}{H}\sum_{\varphi_h \sim S}\mathcal{L}(\varphi_h) - \lambda \log V(S). \) This minimizes the expected loss over models \( \phi_h \) sampled uniformly from the simplex while maximizing the simplex volume.</figcaption>
             </figure>
 
             <h4 class="section-title"> Distribution Quality Metrics in Weight Space </h4>
 
-            <p> Following [1], each sampled network \( \theta \) is scored against a held out set \( T \) of trained networks on three axes: </p>
+            <p> Following <a href="https://arxiv.org/abs/2609.32833" target="_blank">[1]</a>, each sampled network \( \theta \) is scored against a held out set \( T \) of trained networks on three axes: </p>
 
             <div class="table-container">
             <table style="width: 100%;">
@@ -186,7 +197,7 @@
             </table>
             </div>
 
-            <p class="whisper"> Unconditional generation on MNIST and CIFAR-10. Accuracy (%), max IoU, and WCS report mean&plusmn;std across networks; JWS (&uarr;) averages over reference subsamples. P (M) (&darr;) is the number of generator parameters in millions. &dagger; indicates aligned training weights. All baseline numbers are taken from [1]. <b style="color: var(--red);">Red</b> marks the highest JWS and lowest parameter count among evaluated methods and <b style="color: var(--blue);">blue</b> marks the second best. </p>
+            <p class="whisper"> Unconditional generation on MNIST and CIFAR-10. Accuracy (%), max IoU, and WCS report mean&plusmn;std across networks; JWS (&uarr;) averages over reference subsamples. P (M) (&darr;) is the number of generator parameters in millions. &dagger; indicates aligned training weights. All baseline numbers are taken from <a href="https://arxiv.org/abs/2609.32833" target="_blank">[1]</a>. <b style="color: var(--red);">Red</b> marks the highest JWS and lowest parameter count among evaluated methods and <b style="color: var(--blue);">blue</b> marks the second best. </p>
 
             <p> Our ablations confirm that the restart is necessary: without it, plain SPRO falls short of P-SPRO. Our method also scales to models of over 20 million parameters and is faster to train than the SOTA GMN based model. </p>
 
@@ -207,7 +218,7 @@
             </table>
             </div>
 
-            <p class="whisper"> Speed test for P-SPRO and GMN on the ViT task: time for a single forward and backward pass in milliseconds (ms), in bf16 precision on a single H200 GPU. O.O.M. denotes out of memory. r.w. means we reduced the width of the node and edge features from the 128-dim. SOTA model in [1] to 32, and f. denotes folding the embedding parameters into the node features. </p>
+            <p class="whisper"> Speed test for P-SPRO and GMN on the ViT task: time for a single forward and backward pass in milliseconds (ms), in bf16 precision on a single H200 GPU. O.O.M. denotes out of memory. r.w. means we reduced the width of the node and edge features from the 128-dim. SOTA model in <a href="https://arxiv.org/abs/2609.32833" target="_blank">[1]</a> to 32, and f. denotes folding the embedding parameters into the node features. </p>
 
             <h4 class="section-title"> Understanding Weight Space and Function Space Variability via Convexity </h4>
 
@@ -234,7 +245,7 @@
                 <img src="wsg/resources/smoothness/simplex.png" class="image" alt="A three-vertex simplex fit inside a banana-shaped mode volume: the simplex covers the low-curvature base of the banana, while the arms extend beyond it.">
             </figure>
 
-            <p class="whisper"> MNIST and CIFAR-10 test accuracy (%) and CE loss for individual networks and for mean networks. "Mean" rows average the weights of 64 networks (training reference, GMN samples, or P-SPRO samples, as a Monte Carlo estimate of the simplex mean) after MergeMany basin alignment [4]; "P-SPRO Centroid" is the centroid of the P-SPRO simplices. The training reference mean drops sharply in performance, indicating nonconvexity, and the GMN mean drops similarly, so GMN spreads probability mass across the same nonconvex region. The P-SPRO mean and centroid match the individual networks: P-SPRO fits a convex region inside the larger nonconvex loss landscape. </p>
+            <p class="whisper"> MNIST and CIFAR-10 test accuracy (%) and CE loss for individual networks and for mean networks. "Mean" rows average the weights of 64 networks (training reference, GMN samples, or P-SPRO samples, as a Monte Carlo estimate of the simplex mean) after MergeMany basin alignment <a href="https://arxiv.org/abs/2209.04836" target="_blank">[4]</a>; "P-SPRO Centroid" is the centroid of the P-SPRO simplices. The training reference mean drops sharply in performance, indicating nonconvexity, and the GMN mean drops similarly, so GMN spreads probability mass across the same nonconvex region. The P-SPRO mean and centroid match the individual networks: P-SPRO fits a convex region inside the larger nonconvex loss landscape. </p>
 
             <p> Not only does the convex set capture the function space variability despite not capturing the entire set of weights in the mode volume, it even matches the function space variability <i>better</i> than GMN. We confirm this with a JWS score that only considers accuracy and mIoU and not WCS. </p>
 

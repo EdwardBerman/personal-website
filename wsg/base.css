@@ -1,0 +1,95 @@
+:root {
+    --black: #151718;
+    --white: #e2cca9;
+    --lightwhite: #e6dac7;
+    --red: #f2594b;
+    --orange: #f28534;
+    --yellow: #e9b143;
+    --green: #b0b846;
+    --aqua: #8bba7f;
+    --blue: #80aa9e;
+    --pink: #e08cba;
+    --purple: #d386b0;
+    --grey0: #7c6f64;
+    --grey1: #928374;
+}
+
+html {
+    font-size: 95%; 
+}
+
+h2 {
+    letter-spacing: 0.05em;
+}
+
+
+body {
+    font-family: 'Courier New', Courier, monospace;
+    color: var(--white);
+    background-color: var(--black);
+}
+
+/* we will not have a ugly scroll bar */
+
+::-webkit-scrollbar {
+    width: 8px;
+    background-color: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.1); 
+    border-radius: 4px;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+.highlight {
+    color: var(--lightwhite)
+}
+
+.red-highlight {
+    color: var(--red); 
+}
+
+.orange-highlight {
+    color: var(--orange);
+}
+
+.yellow-highlight {
+    color: var(--yellow);
+}
+
+.green-highlight {
+    color: var(--green);
+}
+
+.aqua-highlight {
+    color: var(--aqua);
+}
+
+.blue-highlight {
+    color: var(--blue); 
+}
+
+.pink-highlight {
+    color: var(--pink);
+}
+
+.purple-highlight {
+    color: var(--purple);
+}
+
+.white-highlight {
+    color: var(--white);
+}
+
+.jake {
+    color: #8cade6;
+}
+
+.eddie {
+    color: #f93333;
+}

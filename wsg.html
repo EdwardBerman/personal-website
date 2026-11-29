@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Are We Overthinking Weight Space Generation?</title>
+        <link rel="stylesheet" href="wsg/base.css"/>
+        <link rel="stylesheet" href="wsg/research/landing.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+        <link rel="icon" type="image/svg+xml" href="wsg/resources/triangle.svg">
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>    
+    </head>
+    <body>
+        <div class="center-box">
+        <div class="head">
+            <div class="title-data">
+                <h2> 
+                    <span class="blue-highlight">Are We Overthinking Weight Space Generation?</span>
+                </h2>
+                <p> <a href="https://arxiv.org/abs/2602.05352" target="_blank">paper</a> | <a href="https://github.com/EdwardBerman/rayleigh_analysis" target="_blank">code</a></p>
+                <p> Under Review </p>
+        </div>
+        <div class="body">
+
+            <p> <b> <span class="red-highlight">Abstract:</span></b> Generative modeling of neural networks has emerged as an exciting new paradigm. It unlocks several new capabilities such as the sampling of networks conditioned on a desirable property or task without re-training. Unfortunately, existing methods are challenged by the presumed complexity of the distribution of trained neural networks. This has led to highly engineered solutions that, in some cases, fail to even beat trivial baselines. In our work, we challenge the assumed complexity of the target distribution. We show that fitting a uniform distribution supported on a low-dimensional simplex in weight space can produce samples that more closely resemble the empirical distribution of trained neural networks than methods that instead learn samplers of the assumed nonparametric target. In the process, we introduce a preconditioning step to the SPRO algorithm used to estimate the endpoints of the uniform distribution, which we call P-SPRO. With P-SPRO, we get a distribution matching JWS score of 0.82 on MNIST and CIFAR-10 generation, achieving near SOTA performance with significantly fewer parameters. We also ground P-SPRO in rigorous theoretical analysis that justifies the necessity of preconditioning alongside empirical ablations. Finally, we show that the simplex approximation is sufficient for capturing the function space variability of the target even when the loss minima is a non convex set.</p>
+
+            <div class="author-table">
+                <table>
+                    <tr>
+                        <td><img src="wsg/resources/smoothness/eddie-headshot.png" alt="Edward Berman"></td>
+                        <td><img src="wsg/resources/smoothness/yuqing-xie.jpg" alt="YuQing Xie"></td>
+                        <td><img src="wsg/resources/smoothness/bo.png" alt="Bo Zhao"></td>
+                        <td><img src="wsg/resources/smoothness/melanie-weber.jpg" alt="Melanie Weber"></td>
+                        <td><img src="wsg/resources/smoothness/robin-headshot.jpg" alt="Robin Walters"></td>
+                    </tr>
+                    <tr>
+                        <td><a href="https://ebrmn.space/" target="_blank">Edward Berman</a><sup>1,3</sup></td>
+                        <td><a href="https://xyuqing.github.io/" target="_blank">YuQing Xie</a><sup>2</sup></td>
+                        <td><a href="https://b-zhao.github.io/" target="_blank">Bo Zhao</a><sup>1</sup></td>
+                        <td><a href="https://melanie-weber.com/" target="_blank">Melanie Weber</a><sup>1</sup></td>
+                        <td><a href="https://www.robinwalters.com/" target="_blank">Robin Walters</a><sup>3</sup></td>
+                    </tr>
+                </table> 
+
+                <p> <sup>1</sup>Geometric Machine Learning Group, School of Engineering and Applied Sciences, Harvard University</p>
+                <p> <sup>2</sup>Atomic Architects, CSAIL, MIT</p>
+                <p> <sup>3</sup>Geometric Learning Lab, Khoury College of Computer Sciences, Northeastern University</p>
+
+                <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 40px; margin-top: 4vh;">
+                    <a href="https://github.com/Weber-GeoML" target="_blank"><img src="wsg/resources/smoothness/geoml-logo.png" alt="Geometric Machine Learning Group, Harvard" style="height: 80px;"></a>
+                    <a href="https://atomicarchitects.github.io/" target="_blank"><img src="wsg/resources/smoothness/atomic-architects-cow.png" alt="Atomic Architects, MIT" style="height: 80px;"></a>
+                    <a href="https://www.robinwalters.com/" target="_blank"><img src="wsg/resources/smoothness/gl-lab-logo.png" alt="Geometric Learning Lab, Northeastern" style="height: 80px;"></a>
+                </div>
+            </div>
+
+            <h3 class="section-title"> Motivation </h3>
+            
+            Distributions over data types such as natural images, text, and chemical compounds are not well approximated by simple parametrics such as normal or uniform distributions. The predominant approach for sampling from these distributions sidesteps this complexity --- instead of learning the probability density directly we instead learn stochastic interpolants that transport measure from simple distributions that we can sample from (e.g. Gaussian) to the target distribution. Current state of the art approaches for sampling low loss <i>neural network weights</i> follow suite (e.g. [1]), using stochastic interpolants to learn samplers of the assumed nonparametric target. However, unlike natural images, neural network minima have known geometric structure. In fact, the structure is simple enough that we can effectively approximate the target distribution using a <i>parameterized</i> distribution directly in weight space. This motivates us to ask: <b><i>Are We Overthinking Weight Space Generation?</b></i>
+
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; width: 100%; margin: 3vh auto;">
+                <figure style="flex: 1 1 420px; width: auto; margin: 0;">
+                    <img src="wsg/resources/smoothness/transport.png" class="image" alt="Samples from a 2D Gaussian are transported by a learned velocity field onto a set of point masses, each corresponding to one image (cat, dog, fish, house, tree).">
+                    <figcaption>Natural images: flow matching transports a Gaussian \( p_0 \) along a learned velocity field \( v_t \) to the empirical data distribution \( p_1 \), a sum of delta functions, one per training example. See [2] for further reference on supervising the score around these delta functions.</figcaption>
+                </figure>
+                <figure style="flex: 1 1 420px; width: auto; margin: 0;">
+                    <img src="wsg/resources/smoothness/banana.png" class="image" alt="Samples from a 2D Gaussian are transported by a learned velocity field onto a uniform distribution over a banana-shaped mode volume.">
+                    <figcaption>Neural network weights: the same machinery transports \( p_0 \) to a uniform distribution over a connected, banana-shaped mode volume \( \mathcal{M}. \) Unlike natural images, samples in weight space are close to each other in L2 distance, and form a connected volume.</figcaption>
+                </figure>
+            </div>
+
+
+
+            <h3 class="section-title"> Summary of Findings </h3>
+            
+            <ul>
+                <li> Uniform sampling over a low dimensional simplex in weight space is a simple and scalable method for approximating the distribution of trained neural networks. </li>
+                <li> Naive use of the SPRO algorithm to solve for the simplex vertices can be poorly conditioned in the algorithm is initialized at the center of the mode volume. We can combat this by restarting SPRO at the first found vertex. We call this approach P-SPRO.</li>
+                <li> The simplex approximation works even when the mode volume is nonconvex, in large part because it is sufficient to capture the function space variability even if not all weights in the mode volume are captured in a convex set. </li>
+            </ul>
+
+            <figure>
+                <img src="wsg/resources/smoothness/simplex.png" class="image" alt="A three-vertex simplex fit inside a banana-shaped mode volume: the simplex covers the low-curvature base of the banana, while the arms extend beyond it.">
+                <figcaption>A 3-vertex simplex fit inside a banana-shaped mode volume. The simplex captures the function space variance, while the arms of the banana carry weight space variance the simplex misses.</figcaption>
+            </figure>
+
+            <h3 class="section-title"> Background </h3>
+
+            <h4 class="section-title"> Simplex Approximation to Mode Volume </h4>
+
+            <figure>
+                <video src="wsg/resources/smoothness/spro.mp4" poster="wsg/resources/smoothness/spro-poster.png" class="image" style="width: 100%;" autoplay loop muted playsinline controls></video>
+                <figcaption>SPRO [3] on a toy loss where the true mode volume is a disk. SGD first finds a mode \( w. \) For a simplex with 3 vertices, \( \theta_0, \theta_1 \) are then added one at a time. Each vertex is solved by SGD with the previous vertices frozen using the loss function \(\mathcal{L}_{\rm SPRO}(\theta_{\rm new}) = \frac{1}{H}\sum_{\varphi_h \sim S}\mathcal{L}(\varphi_h) - \lambda \log V(S). \) This minimizes the expected loss over models \( \phi_h \) sampled uniformly from the simplex while maximizing the simplex volume.</figcaption>
+            </figure>
+
+            <h4 class="section-title"> Distribution Quality Metrics in Weight Space </h4>
+
+            <p> Following [1], each sampled network \( \theta \) is scored against a held out set \( T \) of trained networks on three axes: </p>
+
+            <div class="table-container">
+            <table style="width: 100%;">
+                <tr style="border-bottom: 2px solid var(--grey0);">
+                    <th style="padding: 10px; text-align: left; color: var(--red);">Metric</th>
+                    <th style="padding: 10px; color: var(--red);">Definition</th>
+                    <th style="padding: 10px; text-align: left; color: var(--red);">Captures</th>
+                </tr>
+                <tr style="border-bottom: 1px solid var(--grey0);">
+                    <td style="padding: 10px;">Acc</td>
+                    <td style="padding: 10px;">\( \mathrm{Acc}(\theta) \) on the task</td>
+                    <td style="padding: 10px;">Performance</td>
+                </tr>
+                <tr style="border-bottom: 1px solid var(--grey0);">
+                    <td style="padding: 10px;">mIoU</td>
+                    <td style="padding: 10px;">\( \displaystyle \max_{t \in T} \frac{|\mathcal{E}_\theta \cap \mathcal{E}_t|}{|\mathcal{E}_\theta \cup \mathcal{E}_t|} \)</td>
+                    <td style="padding: 10px;">Function space variability</td>
+                </tr>
+                <tr style="border-bottom: 1px solid var(--grey0);">
+                    <td style="padding: 10px;">WCS</td>
+                    <td style="padding: 10px;">\( \displaystyle \max_{t \in T} \frac{\theta^\top P_t t}{\lVert \theta \rVert \, \lVert P_t t \rVert} \)</td>
+                    <td style="padding: 10px;">Weight space variability</td>
+                </tr>
+            </table>
+            </div>
+
+            <p class="whisper"> \( \mathcal{E}_i \): inputs misclassified by model \( i. \) \( P_t \): Re-Basin permutation aligning \( t \) to \( \theta. \) </p>
+
+            <p> The score vectors \( s = [\mathrm{Acc}, \mathrm{mIoU}, \mathrm{WCS}] \) of \( M \) generated networks are compared to those of \( B \) random size-\( M \) subsets of the training reference with the <i>Joint Wasserstein Score</i>: </p>
+
+            <p> \[ \mathrm{JWS} = \max\left\{0,\; 1 - \frac{1}{B\sqrt{3}} \sum_{b=1}^{B} W_2\big(\{s_i\}, \{r^{(b)}_j\}\big) \right\}. \] </p>
+
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; width: 100%; margin: 3vh auto;">
+                <figure style="flex: 1 1 360px; width: auto; margin: 0;">
+                    <img src="wsg/resources/smoothness/jws-high.png" class="image" alt="Scatter of accuracy against WCS/mIoU where the generated samples overlap the training reference; short matching lines indicate a high JWS.">
+                    <figcaption>High JWS: generated samples cover the same accuracy/novelty region as the training reference, so the optimal matching (thin lines) is short.</figcaption>
+                </figure>
+                <figure style="flex: 1 1 360px; width: auto; margin: 0;">
+                    <img src="wsg/resources/smoothness/jws-low.png" class="image" alt="Scatter of accuracy against WCS/mIoU where the generated samples sit apart from the training reference at the same accuracy but much higher similarity; long matching lines indicate a low JWS.">
+                    <figcaption>Low JWS: a generator whose samples are as accurate as the references but are near-copies of them (very high WCS/mIoU) forms a separate cloud, so the matching distance \( W_2 \) is large.</figcaption>
+                </figure>
+            </div>
+
+            <h3 class="section-title"> Theory: SPRO Needs Preconditioning </h3>
+
+            <p> SPRO can be poorly conditioned depending on where gradient descent places the seed vertex. Let \( \theta^\star \) be a network that SGD has converged to, and let \( u_1 \) be the eigenvector of the Hessian of the task loss at \( \theta^\star \) with the smallest eigenvalue, i.e. the flattest direction. Under a quadratic approximation of the loss, the first vertex SPRO adds moves out from \( \theta^\star \) along \( u_1 \) by some distance \( h_1 > 0. \) Below, \( \sigma \) indicates the result holds up to sign. </p>
+
+            <div class="container">
+              <div class="box">
+                <p class="box-title"> Theorem: SPRO is poorly conditioned </p>
+                <p> Consider two SPRO runs that output simplices \( S_1 \) and \( S_2 \), with seed vertices \( \theta_0 = \theta^\star \) and \( \theta_0'. \) Let \( \theta_1 = \theta^\star + \sigma h_1 u_1 \) be the first vertex SPRO finds for \( S_1 \), where \( \sigma \in \{-1, 1\} \) is the sign of its \( u_1 \) coordinate, and seed the second run there: \( \theta_0' = \theta_1. \) Define the exclusive region \( E = \{\theta \colon \sigma u_1^\top(\theta - \theta^\star) < -t h_1\} \) with \( t \in (1/2, 1]. \) Then \( S_1 \cap E = \emptyset \), but the uniform distribution over \( S_2 \) samples from \( E \) with probability greater than \( 0. \) </p>
+              </div>
+            </div>
+
+            <p> So there are regions of parameter space that SPRO cannot reach, but they become reachable if SPRO restarts after the first vertex is found. Our proof is constructive and shows that restarting yields a simplex \( 4/3 \) larger along \( u_1. \) This restart is our preconditioner, <b>P-SPRO</b>. </p>
+
+            <figure>
+                <video src="wsg/resources/smoothness/pspro.mp4" poster="wsg/resources/smoothness/pspro-poster.png" class="image" style="width: 100%;" autoplay loop muted playsinline controls></video>
+                <figcaption>Left: SPRO keeps the SGD mode \( w \) as a vertex, so the simplex is pinned at the center of the mode volume. Right: P-SPRO restarts from the first vertex \( \theta_0 \), which sits on the perimeter, and the new simplex spans the mode volume with roughly twice the area.</figcaption>
+            </figure>
+
+            <p> We confirm in our experiments that P-SPRO gives higher volume estimates when the true mode volume is a unit ball. </p>
+
+            <h3 class="section-title"> Experiments </h3>
+
+            <h4 class="section-title"> Unconditional Generation </h4>
+            <p> Our method gets near SOTA distribution matching JWS while using significantly fewer parameters. </p>
+
+            <div class="table-container">
+            <table style="width: 100%; font-size: 0.8em;">
+                <tr>
+                    <th style="padding: 6px 8px; text-align: left; white-space: nowrap; color: var(--red);" rowspan="2">Model</th>
+                    <th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);" colspan="5">MNIST</th>
+                    <th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);" colspan="5">CIFAR-10</th>
+                </tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">Acc. (%)</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">IoU</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">WCS</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">JWS (&uarr;)</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">P (M) (&darr;)</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">Acc. (%)</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">IoU</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">WCS</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">JWS (&uarr;)</th><th style="padding: 6px 8px; text-align: center; white-space: nowrap; color: var(--red);">P (M) (&darr;)</th></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">Training ref.</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">95.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.2</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.559<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.015</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.557<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.010</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">1.00</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">79.6<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.4</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.609<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.006</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.609<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.013</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">1.00</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">Random init.</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.1<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;2.4</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.052<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.002</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.138<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.003</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.15</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.1<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.7</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.254<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.012</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.255<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.006</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.31</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">Perturbation</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">92.2<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;2.2</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.403<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.073</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.971<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.001</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.54</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">74.8<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.7</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.610<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.047</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.995<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.000</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.63</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">MLP</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">9.8<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;3.7</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.052<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.002</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.355<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.009</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.23</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">21.4</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.0<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.6</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.256<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.012</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.146<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.003</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.25</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">80.4</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">DiT</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">72.0<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;6.5</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.138<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.032</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.555<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.010</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.54</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">15.8</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">43.7<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;5.5</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.326<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.025</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.553<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.015</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.62</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">77.9</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">P-diff</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">9.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.6</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.052<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.000</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.404<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.009</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.25</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">23.1</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.0<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.1</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.249<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.000</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.234<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.004</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.29</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--blue);">42.3</b></td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">DWF</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;3.6</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.052<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.002</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.531<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.009</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.27</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">&ndash;</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.0<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.1</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.249<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.001</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.432<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.009</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.37</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">80.0</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">DWF<sup>&dagger;</sup></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">72.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;6.5</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.145<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.034</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.595<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.015</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.55</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">16</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">39.6<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;6.6</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.315<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.024</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.671<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.019</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.59</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">80.0</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">SANE<sub>Gauss</sub><sup>&dagger;</sup></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">16.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;5.5</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.054<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.003</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.531<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.018</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.29</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">4.3</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">10.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.9</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.255<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.009</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.482<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.014</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.39</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">79.7</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">SANE<sub>KDE</sub><sup>&dagger;</sup></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">93.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.6</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.470<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.066</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.941<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.004</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.59</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--blue);">2.0</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">72.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;2.5</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.555<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.054</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.982<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.002</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.64</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">79.7</td></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;">GMN</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">94.4<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.4</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.469<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.022</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.553<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.008</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--red);">0.91</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">8</td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">75.3<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.8</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.533<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.012</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.630<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.011</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--red);">0.92</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">77</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 8px; text-align: left; white-space: nowrap;"><b>P-SPRO (ours)</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">96.3<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.1</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.537<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.032</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.731<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.020</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--blue);">0.82</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--red);">0.32</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">78.0<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.5</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.615<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.015</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;">0.794<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.014</span></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--blue);">0.82</b></td><td style="padding: 6px 8px; text-align: center; white-space: nowrap;"><b style="color: var(--red);">0.23</b></td></tr>
+            </table>
+            </div>
+
+            <p class="whisper"> Unconditional generation on MNIST and CIFAR-10. Accuracy (%), max IoU, and WCS report mean&plusmn;std across networks; JWS (&uarr;) averages over reference subsamples. P (M) (&darr;) is the number of generator parameters in millions. &dagger; indicates aligned training weights. All baseline numbers are taken from [1]. <b style="color: var(--red);">Red</b> marks the highest JWS and lowest parameter count among evaluated methods and <b style="color: var(--blue);">blue</b> marks the second best. </p>
+
+            <p> Our ablations confirm that the restart is necessary: without it, plain SPRO falls short of P-SPRO. Our method also scales to models of over 20 million parameters and is faster to train than the SOTA GMN based model. </p>
+
+            <div class="table-container">
+            <table style="font-size: 0.85em;">
+                <tr style="border-bottom: 2px solid var(--grey0);"><th style="padding: 6px 10px; text-align: left; white-space: nowrap; color: var(--red);"></th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Acc. (%)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Max IoU</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">WCS</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">JWS</th></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">Training ref.</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">82.21</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.639</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.273</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.997</td></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;"><b>P-SPRO (ours)</b></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">80.44<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.29</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.612<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.006</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.272<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.000</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.971</td></tr>
+            </table>
+            </div>
+
+            <p class="whisper"> ImageNet-100, 21M parameter ViT. P-SPRO remains consistent with the training reference at this scale. </p>
+
+            <div class="table-container">
+            <table style="font-size: 0.85em;">
+                <tr style="border-bottom: 2px solid var(--grey0);"><th style="padding: 6px 10px; text-align: left; white-space: nowrap; color: var(--red);"></th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">P-SPRO (ours)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">GMN</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">GMN (f.)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">GMN (r.w.)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">GMN (r.w., f.)</th></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">ms</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;"><b>76.8</b></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">O.O.M.</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">O.O.M.</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">8,504.6</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">8,111.9</td></tr>
+            </table>
+            </div>
+
+            <p class="whisper"> Speed test for P-SPRO and GMN on the ViT task: time for a single forward and backward pass in milliseconds (ms), in bf16 precision on a single H200 GPU. O.O.M. denotes out of memory. r.w. means we reduced the width of the node and edge features from the 128-dim. SOTA model in [1] to 32, and f. denotes folding the embedding parameters into the node features. </p>
+
+            <h4 class="section-title"> Understanding Weight Space and Function Space Variability via Convexity </h4>
+
+            <p> Let \( \mathcal{R}(\theta) = \mathbb{E}_p[\ell(f_\theta(x), y)] \) be the risk. By Jensen's inequality, a convex risk \( \mathcal{R} \) would imply that \( \mathcal{R}(\bar{\theta}) \leq \frac{1}{K}\sum_k \mathcal{R}(\theta_k) \), where \( \bar{\theta} = \frac{1}{K}\sum_k \theta_k. \) Thus, \( \mathcal{R}(\bar{\theta}) > \frac{1}{K}\sum_k \mathcal{R}(\theta_k) \) implies that the true loss is nonconvex. We show that the training reference is nonconvex and that the GMN model assigns probability mass to the nonconvex region, whereas P-SPRO finds a locally convex set. </p>
+
+            <div class="table-container">
+            <table style="font-size: 0.85em;">
+                <tr>
+                    <th style="padding: 6px 10px; text-align: left; white-space: nowrap; color: var(--red);" rowspan="2">Networks</th>
+                    <th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);" colspan="2">MNIST</th>
+                    <th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);" colspan="2">CIFAR-10</th>
+                </tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Accuracy (%) (&uarr;)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">CE (&darr;)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Accuracy (%) (&uarr;)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">CE (&darr;)</th></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">Training Reference</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">95.92<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.24</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.136<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.008</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">79.61<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.35</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.672<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.008</span></td></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">Training Reference Mean</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">66.97<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;2.50</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.919<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.037</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">52.88<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.13</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">1.787<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.026</span></td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">GMN Samples</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">94.07<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.59</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.194<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.018</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">75.56<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;1.00</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.772<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.024</span></td></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">GMN Mean</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">69.30<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;3.96</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.837<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.048</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">56.59<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.42</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">1.721<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.023</span></td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">P-SPRO Centroid</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">96.47<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.05</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.125<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.004</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">78.54<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.22</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.683<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.002</span></td></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">P-SPRO Mean</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">96.34<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.06</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.129<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.004</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">78.00<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.08</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.697<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.001</span></td></tr>
+            </table>
+            </div>
+
+            <figure style="width: 60%;">
+                <img src="wsg/resources/smoothness/simplex.png" class="image" alt="A three-vertex simplex fit inside a banana-shaped mode volume: the simplex covers the low-curvature base of the banana, while the arms extend beyond it.">
+            </figure>
+
+            <p class="whisper"> MNIST and CIFAR-10 test accuracy (%) and CE loss for individual networks and for mean networks. "Mean" rows average the weights of 64 networks (training reference, GMN samples, or P-SPRO samples, as a Monte Carlo estimate of the simplex mean) after MergeMany basin alignment [4]; "P-SPRO Centroid" is the centroid of the P-SPRO simplices. The training reference mean drops sharply in performance, indicating nonconvexity, and the GMN mean drops similarly, so GMN spreads probability mass across the same nonconvex region. The P-SPRO mean and centroid match the individual networks: P-SPRO fits a convex region inside the larger nonconvex loss landscape. </p>
+
+            <p> Not only does the convex set capture the function space variability despite not capturing the entire set of weights in the mode volume, it matches the training distribution better than GMN. We confirm this with a JWS score that only considers accuracy and mIoU and not WCS. </p>
+
+            <div class="table-container">
+            <table style="font-size: 0.85em;">
+                <tr>
+                    <th style="padding: 6px 10px; text-align: left; white-space: nowrap; color: var(--red);" rowspan="2">Method</th>
+                    <th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);" colspan="3">MNIST</th>
+                    <th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);" colspan="3">CIFAR-10</th>
+                </tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Acc. (%)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Max IoU</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">JWS (&uarr;)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Acc. (%)</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">Max IoU</th><th style="padding: 6px 10px; text-align: center; white-space: nowrap; color: var(--red);">JWS (&uarr;)</th></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">Training reference</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">95.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.2</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.560<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.016</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">1.000</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">79.6<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.4</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.608<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.006</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">1.000</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">GMN</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">94.1<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.5</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.453<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.025</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.864</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">75.7<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.9</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.536<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.013</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.909</td></tr>
+                <tr style="border-bottom: 1px solid rgba(124,111,100,0.35);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">SPRO</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">96.4<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.1</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.625<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.069</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.893</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">78.9<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.6</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.713<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.057</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.865</td></tr>
+                <tr style="border-bottom: 2px solid var(--grey0);"><td style="padding: 6px 10px; text-align: left; white-space: nowrap;">P-SPRO</td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">96.3<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.1</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.537<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.032</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;"><b>0.964</b></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">78.0<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.5</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;">0.615<span style="font-size: 0.75em; opacity: 0.75;">&plusmn;0.015</span></td><td style="padding: 6px 10px; text-align: center; white-space: nowrap;"><b>0.980</b></td></tr>
+            </table>
+            </div>
+
+            <p class="whisper"> Samples for MNIST and CIFAR-10 with JWS computed from accuracy and mIoU only. P-SPRO achieves near optimal function space variability. </p>
+
+            <h3 class="section-title"> Future Work </h3>
+
+            <ul>
+                <li> Apply method and analysis to more open-ended language modeling tasks. </li>
+            </ul>
+
+            <h3 class="section-title"> References </h3>
+
+            <ul>
+              <li> <a href="https://arxiv.org/abs/2609.32833">[1]</a> Permutation-Equivariant Flow Matching for Alignment-Free Neural Weight Generation, Piven et al. Preprint. </li>
+              <li> <a href="https://arxiv.org/abs/2510.01378">[2]</a> Selective Underfitting In Diffusion Models, Song et al. Preprint. </li>
+              <li> <a href="https://arxiv.org/abs/2102.13042">[3]</a> Loss Surface Simplexes for Mode Connecting Volumes and Fast Ensembling, Benton et al. ICML 2021. </li>
+              <li> <a href="https://arxiv.org/abs/2209.04836">[4]</a> Git Re-Basin: Merging Models modulo Permutation Symmetries, Ainsworth et al. ICLR 2023. </li>
+
+            </ul>
+
+            <h3 class="section-title"> Citation </h3>
+
+            <div class="code-wrapper">
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre class="code-block">
+@misc{berman2026smoothnesserrorsdynamicsmodels,
+    title={Smoothness Errors in Dynamics Models and How to Avoid Them}, 
+    author={Edward Berman and Luisa Li and Jung Yeon Park and Robin Walters},
+    year={2026},
+    eprint={2602.05352},
+    archivePrefix={arXiv},
+    primaryClass={cs.LG},
+    url={https://arxiv.org/abs/2602.05352}, 
+}
+</pre>
+            </div>
+
+            <p class="whisper"> come see us at the ICML poster session on july 9th, 2:30 PM – 4:15 PM, hall A, poster 2200! </p>
+
+            <h3 class="section-title"> Acknowledgements </h3>
+
+            <p> The format of this page was taken from <a href="https://www.luisali.com/research/smoothness" target="_blank">luisali.com/research/smoothness</a>. </p>
+
+        </div>
+
+    <script>
+        function copyCode(btn) {
+            const code = btn.nextElementSibling.innerText;
+            navigator.clipboard.writeText(code);
+            btn.textContent = "Copied!";
+            setTimeout(() => btn.textContent = "Copy", 2000);
+        }
+    </script>
+    </body>
+</html>
+
+

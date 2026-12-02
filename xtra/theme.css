@@ -1,0 +1,69 @@
+/* Fonts, sizes and colours live here. The editor never rewrites this file.
+   Palette and type follow the dark, warm "gruvbox-style" project-page look. */
+
+:root {
+  --black: #151718;
+  --white: #e2cca9;
+  --lightwhite: #e6dac7;
+  --red: #f2594b;
+  --orange: #f28534;
+  --yellow: #e9b143;
+  --green: #b0b846;
+  --aqua: #8bba7f;
+  --blue: #80aa9e;
+  --pink: #e08cba;
+  --grey1: #928374;
+  --mono: "Courier New", Courier, "Liberation Mono", monospace;
+  --serif: "Book Antiqua", "Palatino Linotype", Palatino, "TeX Gyre Pagella", Georgia, serif;
+  --code: Consolas, "DejaVu Sans Mono", monospace;
+}
+
+.slide {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--serif);
+}
+
+.element-text { font-size: 40px; line-height: 1.6; }
+
+.role-title, .title {
+  font-family: var(--mono);
+  font-size: 84px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--blue);
+}
+
+.role-heading {
+  font-family: var(--mono);
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.role-body {
+  font-family: var(--serif);
+  font-size: 38px;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  color: var(--white);
+}
+
+.role-caption, .caption {
+  font-family: var(--code);
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--white);
+}
+
+.whisper { color: var(--grey1); }
+.red-highlight { color: var(--red); }
+.blue-highlight { color: var(--blue); }
+.yellow-highlight { color: var(--yellow); }
+.green-highlight { color: var(--green); }
+.aqua-highlight { color: var(--aqua); }
+.lightwhite { color: var(--lightwhite); }
+
+/* On-click spin: a build adds this class to an element (e.g. the Acknowledgements portrait). */
+.spin-once { animation: spin-once 1.2s ease-in-out 1; }
+@keyframes spin-once { from { rotate: 0deg; } to { rotate: 360deg; } }

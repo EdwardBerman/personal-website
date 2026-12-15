@@ -142,6 +142,74 @@
             asciiArt.style.display = asciiArt.style.display === "none" ? "block" : "none";
         };
     </script>
+<img id="mimikyu" src="sprites/mimikyu.gif" alt="" aria-hidden="true"
+     style="position: fixed; left: 0; top: 0; pointer-events: none; z-index: 5; image-rendering: pixelated; display: none;">
+<script>
+(function () {
+  var mimi = document.getElementById("mimikyu");
+  var box = document.querySelector(".terminal");
+  var W = 57, H = 67, PAD = 12, SPEED = 55; // px/s
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var x, y, tx, ty, pauseUntil = 0, last = null;
+
+  function boxRect() {
+    var r = box.getBoundingClientRect();
+    return { l: r.left - PAD - W, t: r.top - PAD - H, r: r.right + PAD, b: r.bottom + PAD };
+  }
+  function inBox(px, py, b) { return px > b.l && px < b.r && py > b.t && py < b.b; }
+  // Does the segment (x0,y0)->(x1,y1) pass through rect b? (sampled; good enough)
+  function crosses(x0, y0, x1, y1, b) {
+    for (var i = 1; i < 40; i++) {
+      var s = i / 40;
+      if (inBox(x0 + (x1 - x0) * s, y0 + (y1 - y0) * s, b)) return true;
+    }
+    return false;
+  }
+  function randomSpot(b, from) {
+    var maxX = window.innerWidth - W, maxY = window.innerHeight - H;
+    for (var i = 0; i < 200; i++) {
+      var px = Math.random() * maxX, py = Math.random() * maxY;
+      if (inBox(px, py, b)) continue;
+      if (from && crosses(from[0], from[1], px, py, b)) continue;
+      return [px, py];
+    }
+    return null;
+  }
+  function place() {
+    mimi.style.transform = "translate(" + x + "px," + y + "px)" + (tx > x ? " scaleX(-1)" : "");
+  }
+  function init() {
+    var s = randomSpot(boxRect());
+    if (!s) { mimi.style.display = "none"; return false; } // no room outside the box (small screens)
+    x = s[0]; y = s[1]; tx = x; ty = y;
+    mimi.style.display = "block";
+    place();
+    return true;
+  }
+  function step(now) {
+    if (last === null) last = now;
+    var dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (mimi.style.display !== "none" && now >= pauseUntil) {
+      var dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
+      if (d < 1) {
+        pauseUntil = now + 800 + Math.random() * 2500;
+        var n = randomSpot(boxRect(), [x, y]);
+        if (n) { tx = n[0]; ty = n[1]; }
+      } else {
+        var m = Math.min(d, SPEED * dt);
+        x += dx / d * m; y += dy / d * m;
+        place();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+  window.addEventListener("resize", function () {
+    if (inBox(x, y, boxRect()) || x > window.innerWidth - W || y > window.innerHeight - H || mimi.style.display === "none") init();
+  });
+  if (init() && !reduce) requestAnimationFrame(step);
+})();
+</script>
 </body>
 </html>
  

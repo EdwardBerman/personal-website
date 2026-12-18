@@ -147,6 +147,7 @@
 <script>
 (function () {
   var mimi = document.getElementById("mimikyu");
+  if (Math.random() >= 0.01) { mimi.remove(); return; } // 1/100 chance to appear
   var box = document.querySelector(".terminal");
   var W = 57, H = 67, PAD = 12, SPEED = 55; // px/s
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

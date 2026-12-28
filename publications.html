@@ -129,36 +129,34 @@
   /* keep the terminal centered; the figure panel lives in the right gutter */
   :root { --tw: min(1000px, 80vw, calc(100vw - 600px)); }
   body > .terminal { width: var(--tw); max-width: none; }
-  .pub-fig-panel {
-    position: fixed;
-    top: 50%;
+  /* one figure per paper, always visible in the right gutter, aligned with its paper */
+  .pub-figs { position: fixed; left: 0; right: 0; overflow: hidden; pointer-events: none; }
+  .pub-fig {
+    position: absolute;
     left: calc(50vw + var(--tw) / 2 + 24px);
-    transform: translateY(-50%);
     width: min(300px, calc(50vw - var(--tw) / 2 - 48px - 32px));
+    box-sizing: border-box;
+    transform: translateY(-50%);
+    display: flex;
+    justify-content: center;
     background-color: rgba(13, 13, 13, 0.83);
     border-radius: 5px;
-    padding: 16px;
+    padding: 10px;
     box-shadow: 0 0 10px rgba(51, 51, 255, 0.5);
+    transition: box-shadow 0.2s ease, opacity 0.2s ease;
   }
-  .pub-fig-panel { transition: opacity 0.25s ease, visibility 0.25s; }
-  .pub-fig-panel.hidden { opacity: 0; visibility: hidden; }
-  .pub-fig-panel img {
+  .pub-fig.active { box-shadow: 0 0 16px rgba(51, 153, 255, 0.95); }
+  .pub-fig img {
     display: block;
-    width: 100%;
-    height: auto;
+    max-width: 100%;
+    max-height: var(--fig-max-h, 260px);
     border-radius: 4px;
     background: #fff;
     padding: 4px;
     box-sizing: border-box;
-    transition: opacity 0.25s ease;
-  }
-  .pub-fig-caption {
-    margin-top: 10px;
-    font-size: 14px;
-    line-height: 1.3;
   }
   @media (max-width: 1100px) {
-    .pub-fig-panel { display: none; }
+    .pub-figs { display: none; }
     body > .terminal { width: 80%; max-width: 1000px; }
   }
   .pub-authors { font-size: 0.85em; }
@@ -179,7 +177,7 @@
       <div class="prompt"><b>$ Eddie Berman / Publications <a href="index.html" style="color: #3399ff;">   (Back)</a></b></div>
  <br><div class="input"><u><b>Selected Publications</b></u></div> <br>
  <!--<p class="pub" data-fig="pub_figs/mem.png" data-alt="Armadillo mesh rollouts comparing smoothness"><span class="pub-text"><b>Memorizer: Self-Supervised Memory Training for Video</b><br><span class="pub-authors"><u>Edward Berman</u>, Robin Walters, Thomas Mitchel</span><br><span class="pub-venue"><b>Preprint. Under Review: <a href="https://arxiv.org/abs/2602.05352" target="_blank" style="color: #3399ff;">PDF</a> <a href="https://www.luisali.com/research/smoothness" target="_blank" style="color: #3399ff;">Website</a></b></span><br><span class="pub-keywords">Keywords: Representation Learning, Memory</span></span></p>
- <p class="pub" data-fig="pub_figs/simplex.png" data-alt="Armadillo mesh rollouts comparing smoothness"><span class="pub-text"><b>Are We Overthinking Weight Space Generation?</b><br><span class="pub-authors"><u>Edward Berman</u>, YuQing Xie, Bo Zhao, Melanie Weber, Robin Walters</span><br><span class="pub-venue"><b>Preprint. Under Review: <a href="https://arxiv.org/abs/2602.05352" target="_blank" style="color: #3399ff;">PDF</a> <a href="https://www.luisali.com/research/smoothness" target="_blank" style="color: #3399ff;">Website</a></b></span><br><span class="pub-keywords">Keywords: Weight Space Generation, Generative Modeling Foundations</span><br><span class="pub-award">&#127776; <b>Oral-Lightning at TagDS Workshop</b> &#127776;</span></span></p>-->
+ <p class="pub" data-fig="pub_figs/simplex.png" data-alt="Armadillo mesh rollouts comparing smoothness"><span class="pub-text"><b>Are We Overthinking Weight Space Generation?</b><br><span class="pub-authors"><u>Edward Berman</u>, YuQing Xie, Bo Zhao, Melanie Weber, Robin Walters</span><br><span class="pub-venue"><b>Preprint. Under Review: <a href="https://arxiv.org/abs/2602.05352" target="_blank" style="color: #3399ff;">PDF</a> <a href="https://ebrmn.space/wsg.html" target="_blank" style="color: #3399ff;">Website</a></b></span><br><span class="pub-keywords">Keywords: Weight Space Generation, Generative Modeling Foundations</span><br><span class="pub-award">&#127776; <b>Oral-Lightning at TagDS Workshop</b> &#127776;</span></span></p>-->
  <p class="pub" data-fig="pub_figs/armadillos.png" data-alt="Armadillo mesh rollouts comparing smoothness"><span class="pub-text"><b>Smoothness Errors in Dynamics Models and How to Avoid Them</b><br><span class="pub-authors"><u>Edward Berman</u>, Luisa Li, Jung Yeon (John) Park, Robin Walters</span><br><span class="pub-venue"><b>International Conference on Machine Learning: <a href="https://arxiv.org/abs/2602.05352" target="_blank" style="color: #3399ff;">PDF</a> <a href="https://www.luisali.com/research/smoothness" target="_blank" style="color: #3399ff;">Website</a> <a href="https://ebrmn.space/spams-web/index.html" target="_blank" style="color: #3399ff;">Slides</a></b></span><br><span class="pub-keywords">Keywords: Dynamics Modeling, Discrete Differential Geometry</span></span></p>
  <p class="pub" data-fig="pub_figs/equi_uq_fibers.png" data-alt="Confidence fibers for reflection vs rotation invariant models"><span class="pub-text"><b>On Uncertainty Calibration for Equivariant Functions</b><br><span class="pub-authors"><u>Edward Berman</u>, Jacob Ginesin, Marco Pacini, Robin Walters</span><br><span class="pub-venue"><b>Transactions on Machine Learning Research: <a href="https://openreview.net/pdf?id=rxLUTPLBT3" target="_blank" style="color: #3399ff;">PDF</a> <a href="https://jakegines.in/research/equi-uq" target="_blank" style="color: #3399ff;">Blog</a> </b></span><br><span class="pub-keywords">Keywords: Equivariance, Uncertainty Quantification</span></span></p>
  <p class="pub" data-fig="pub_figs/shopt_pspace.png" data-alt="Analytic PSF parameter space with optimizer iterations converging"><span class="pub-text"><b>Efficient Point-spread Function Modeling with ShOpt.jl: <br>A Point-spread Function Benchmarking Study with JWST NIRCam Imaging</b><br><span class="pub-authors"><u>Edward Berman</u>, Jacqueline McCleary, Anton Koekemoer, Maximilien Franco, et al. </span><br><span class="pub-venue"><b>Astronomical Journal: <a href="https://iopscience.iop.org/article/10.3847/1538-3881/ad6a0f/pdf" style="color: #3399ff;" target="_blank">PDF</a></b></span><br><span class="pub-keywords">Keywords: Weak Lensing, Computational Imaging</span> <br><span class="pub-award">&#127776; <b>COSMOS-Web Astronomical Survey Key Project</b> &#127776;</span></span></p>
@@ -194,46 +192,42 @@
       </div>
     </div>
   </div>
-<aside class="pub-fig-panel hidden" aria-live="polite">
-    <img id="pubFig" alt="">
-    <div class="pub-fig-caption" id="pubFigCaption"></div>
-  </aside>
+<div class="pub-figs" aria-hidden="true"></div>
 <script>
   (function () {
     var term = document.querySelector('.terminal');
+    var layer = document.querySelector('.pub-figs');
     var pubs = Array.prototype.slice.call(document.querySelectorAll('.pub'));
-    var img = document.getElementById('pubFig');
-    var cap = document.getElementById('pubFigCaption');
-    var current = null;
-    pubs.forEach(function (p) { new Image().src = p.dataset.fig; });
-    var panel = document.querySelector('.pub-fig-panel');
-    var hovered = null;
-    function show(p, instant) {
-      if (p === current) return;
-      if (current) current.classList.remove('active');
-      current = p;
-      if (!p) { panel.classList.add('hidden'); return; }
-      p.classList.add('active');
-      var wasHidden = panel.classList.contains('hidden');
-      panel.classList.remove('hidden');
-      function swap() {
-        img.src = p.dataset.fig;
-        img.alt = p.dataset.alt;
-        cap.textContent = p.querySelector('b').textContent;
-        img.style.opacity = 1;
-      }
-      if (instant || wasHidden) { swap(); return; }
-      img.style.opacity = 0;
-      setTimeout(swap, 150);
-    }
-    function update() {
-      // only the paper under the cursor gets a figure; otherwise the panel stays empty
-      show(hovered, false);
-    }
-    pubs.forEach(function (p) {
-      p.addEventListener('mouseenter', function () { hovered = p; update(); });
-      p.addEventListener('mouseleave', function () { if (hovered === p) hovered = null; update(); });
+    var GAP = 24; // vertical breathing room between stacked figures
+    var figs = pubs.map(function (p) {
+      var box = document.createElement('div');
+      box.className = 'pub-fig';
+      var img = document.createElement('img');
+      img.src = p.dataset.fig;
+      img.alt = p.dataset.alt;
+      box.appendChild(img);
+      layer.appendChild(box);
+      p.addEventListener('mouseenter', function () { box.classList.add('active'); });
+      p.addEventListener('mouseleave', function () { box.classList.remove('active'); });
+      return box;
     });
+    function place() {
+      // the layer spans the terminal's height, so figures clip at its edges as you scroll
+      var t = term.getBoundingClientRect();
+      layer.style.top = t.top + 'px';
+      layer.style.height = t.height + 'px';
+      pubs.forEach(function (p, i) {
+        var r = p.getBoundingClientRect();
+        var box = figs[i];
+        // centre the figure on its paper and keep it no taller than the paper's row
+        box.style.top = (r.top - t.top + r.height / 2) + 'px';
+        box.style.setProperty('--fig-max-h', Math.max(r.height - GAP - 20, 60) + 'px');
+      });
+    }
+    term.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    window.addEventListener('load', place);
+    place();
   })();
 </script>
 <script>

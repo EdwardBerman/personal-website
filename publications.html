@@ -154,7 +154,11 @@
     background: #fff;
     padding: 4px;
     box-sizing: border-box;
+    /* dim the white figures so they sit quietly on the dark page; full brightness on hover */
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
   }
+  .pub-fig.active img { opacity: 1; }
   @media (max-width: 1100px) {
     .pub-figs { display: none; }
     body > .terminal { width: 80%; max-width: 1000px; }
